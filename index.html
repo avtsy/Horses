@@ -103,8 +103,14 @@ l.addEventListener('click',e=>{if(e.target.closest('button')&&d.open)d.append(se
      if(!horse||!location){msg.textContent='יש לבחור סוס ומיקום.';return}
      save.disabled=true;msg.textContent='שומר…';
      try{
-       const response=await fetch(API,{method:'POST',body:JSON.stringify({action:'updateLocation',horse,location})});
-       const result=await response.json();if(!result.ok)throw Error('save');
+       await fetch(API,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({action:'updateLocation',horse,location})});
+       // Verify through the readable GET endpoint after the write has reached Apps Script.
+       await new Promise(resolve=>setTimeout(resolve,900));
+       const check=await fetch(API+'?action=locations&ts='+Date.now());
+       if(!check.ok)throw Error('verify');
+       const rows=await check.json();
+       const saved=rows.find(r=>r.horse===horse&&r.location===location);
+       if(!saved)throw Error('not-saved');
        locationByHorse[horse]=location;
        if(typeof draw==='function')draw();
        msg.textContent='המיקום נשמר בהצלחה.';
