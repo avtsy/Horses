@@ -13,6 +13,7 @@ ul{list-style:none;margin:14px 0;padding:0}li button{display:flex;gap:14px;align
 .sw{flex:none;width:52px;height:52px;border-radius:50%;border:7px solid;box-shadow:0 0 0 1px var(--line);background-size:cover}
 b{font-size:19px;display:block}small{color:var(--mut)}
 dialog{width:min(94vw,600px);max-height:90vh;border:0;border-radius:14px;background:var(--card);color:var(--ink);padding:16px}
+#d{width:100%;max-width:100%;height:100%;max-height:100%;margin:0;border-radius:0;padding:16px 16px calc(32px + env(safe-area-inset-bottom,0px))}
 dialog img{width:100%;border-radius:8px;margin-top:10px}.x{float:left;font:inherit;background:none;border:1px solid var(--acc);color:var(--acc);border-radius:8px;padding:6px 14px}
 </style></head><body><main><h1>מי אני ומה שמי</h1>
 <input id="q" type="search" placeholder="חיפוש לפי שם" aria-label="חיפוש לפי שם">
@@ -25,4 +26,23 @@ l.innerHTML=r.map(h=>`<li><button data-i="${H.indexOf(h)}">${sw(h)}<span><b>${h.
 l.onclick=e=>{const b=e.target.closest('button');if(!b)return;const h=H[b.dataset.i],c=C[h.c];
 d.innerHTML=`<button class="x" onclick="d.close()">סגירה</button><h2>${h.n}</h2><p>${h.loc||'איפה אני: עוד לא ידוע'}</p><p>${h.note.split('ציוד:')[0]}</p>${h.eq?`<p><b>ציוד והנחיות</b>${h.eq}</p>`:''}`+(h.p.map(s=>`<img src="${s}" alt="${h.n}">`).join('')||'<small>עדיין אין תמונה.</small>')+`<button class="x" style="float:none;display:block;width:100%;margin-top:12px" onclick="this.textContent='${c[0]}';this.nextElementSibling.hidden=false;this.nextElementSibling.scrollIntoView({block:'end'})">מה הצבע שלי?</button><p hidden>${c[3]}</p>`;d.showModal()};
 H.sort((a,b)=>a.n.localeCompare(b.n,'he'));d.addEventListener('click',e=>{if(e.target.tagName!='IMG')return;const i=z.querySelector('img');i.src=e.target.src;i.alt=e.target.alt;z.showModal()});q.oninput=draw;draw();
+</script><style>.st button{font-size:28px;background:none;border:0;padding:2px;cursor:pointer;color:var(--acc)}.rv{border-top:1px solid var(--line);margin-top:16px}.rv input,.rv textarea{width:100%;margin-top:8px;padding:10px;font:inherit;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink)}</style><script>
+(()=>{const API='https://script.google.com/macros/s/AKfycbw631JtwihFTOy_nXkfaKe_iWtb9XYKo2LNIOfQCEGnk_1AR9AX8rQBVKu4aFediOvdTw/exec';
+const K=[['saddle','קל לאכף'],['ride','קל לרכוב'],['obey','ממושמע']];
+const el=(t,x)=>{const e=document.createElement(t);if(x)e.textContent=x;return e};
+function section(horse){const s=el('div');s.className='rv';const avg=el('div'),list=el('div'),msg=el('p'),val={};
+s.append(el('h2','דירוגים והערות'),avg,list,el('h2','הוספה'));
+K.forEach(([k,t])=>{const r=el('div',t+' ');r.className='st';const bs=[1,2,3,4,5].map(n=>{const b=el('button','☆');b.type='button';b.setAttribute('aria-label',t+' '+n);b.onclick=()=>{val[k]=n;bs.forEach((x,i)=>x.textContent=i<n?'★':'☆')};return b});r.append(...bs);s.append(r)});
+const name=el('input');name.placeholder='השם שלך (חובה)';name.maxLength=40;try{name.value=localStorage.getItem('rider')||''}catch(e){}
+const text=el('textarea');text.placeholder='הערה';text.maxLength=500;
+const send=el('button','שליחה');send.className='x';send.style.cssText='float:none;margin-top:8px';
+s.append(name,text,send,msg);
+async function load(){avg.textContent='טוען…';try{const all=await(await fetch(API)).json();const rows=all.filter(r=>r.horse===horse);
+avg.replaceChildren(...K.map(([k,t])=>{const v=rows.map(r=>Number(r[k])).filter(Boolean);const a=v.reduce((x,y)=>x+y,0)/v.length;return el('p',t+': '+(v.length?'★'.repeat(Math.round(a))+'☆'.repeat(5-Math.round(a))+' ('+a.toFixed(1)+', '+v.length+' דירוגים)':'אין עדיין דירוג'))}));
+list.replaceChildren(...rows.filter(r=>r.comment).reverse().map(r=>{const p=el('p');p.append(el('small',r.name+' · '+new Date(r.date).toLocaleDateString('he-IL')),el('br'),String(r.comment));return p}))}catch(e){avg.textContent='לא הצלחתי לטעון את הדירוגים.'}}
+send.onclick=async()=>{const n=name.value.trim(),c=text.value.trim();if(!n){msg.textContent='צריך לכתוב שם.';return}if(!c&&!Object.keys(val).length){msg.textContent='צריך לדרג או לכתוב הערה.';return}send.disabled=true;msg.textContent='שולח…';
+try{const res=await(await fetch(API,{method:'POST',body:JSON.stringify({horse,name:n,comment:c,...val})})).json();if(!res.ok)throw 0;try{localStorage.setItem('rider',n)}catch(e){}msg.textContent='נשמר, תודה.';text.value='';await load()}catch(e){msg.textContent='לא נשמר. בדקי את החיבור ונסי שוב.'}send.disabled=false};
+load();return s}
+l.addEventListener('click',e=>{if(e.target.closest('button')&&d.open)d.append(section(d.querySelector('h2').textContent))});
+})();
 </script></body></html>
